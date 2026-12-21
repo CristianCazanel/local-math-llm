@@ -68,6 +68,22 @@ ollama pull qwen3:4b
 ollama create math-tutor -f Modelfile
 ```
 
+## Aggiornare un'installazione esistente
+
+Hai già clonato il repo e fatto girare il modello? Dalla cartella del repo, in **POWERSHELL**:
+
+```powershell
+git pull
+ollama create math-tutor -f Modelfile
+ollama run math-tutor
+```
+
+- `git pull` scarica le novità (prompt migliorato, nuovi file).
+- `ollama create` è **OBBLIGATORIO**: Ollama non rilegge il `Modelfile` da solo, quindi senza questo comando continui a usare il vecchio `math-tutor`.
+- Non serve rifare `setup.ps1` né riscaricare `qwen3:4b`.
+
+Se vuoi anche l'interfaccia web, vedi la sezione "Interfaccia grafica" più sotto (Docker Desktop + `docker compose up -d`, poi `http://localhost:3000`). Su un PC da 16 GB NON usare `math-tutor-14b`.
+
 ## Opzione B: WSL2 (Ubuntu)
 
 Utile se lavori già in WSL. Funziona solo su CPU. Il primo passo (installare WSL) si fa da **POWERSHELL**, il resto dal terminale Ubuntu.
