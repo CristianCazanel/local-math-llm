@@ -1,21 +1,37 @@
 # local-math-llm
 
-Tutor di matematica locale con [Ollama](https://ollama.com), pensato per un PC Windows con 16 GB di RAM e solo CPU (GPU Intel integrata, non sfruttata).
+Tutor di matematica locale con [Ollama](https://ollama.com) + interfaccia web [Open WebUI](https://github.com/open-webui/open-webui). Pensato per un PC Windows con 16 GB di RAM e solo CPU, ma funziona anche su Mac/Linux.
 
-Il repo crea il modello `math-tutor`: Qwen3 4B con un system prompt da tutor (italiano, passaggi uno alla volta, formule in LaTeX).
+Contenuto del repo:
+
+| File | A cosa serve |
+|---|---|
+| `Modelfile` | Tutor basato su Qwen3 4B (PC con 16 GB, CPU) |
+| `Modelfile.14b` | Stesso tutor su Qwen3 14B (24 GB di RAM o più) |
+| `setup.ps1` | Installa Ollama, scarica il modello, crea `math-tutor` (Windows) |
+| `docker-compose.yml` | Avvia l'interfaccia grafica Open WebUI su `http://localhost:3000` |
+
+---
+
+# ⚠️ SU WINDOWS USA POWERSHELL, NON CMD ⚠️
+
+**TUTTI I COMANDI PER WINDOWS DI QUESTO README VANNO ESEGUITI IN POWERSHELL** (cerca "PowerShell" nel menu Start). Il Prompt dei comandi (`cmd`) NON funziona: `setup.ps1` è uno script PowerShell e non parte da `cmd`.
+
+---
 
 ## Requisiti
 
-- Windows 10 (22H2) o 11
-- 16 GB di RAM (il modello ne usa circa 3-4 GB)
-- Circa 3 GB liberi su disco
+- Windows 10 (22H2) o 11 (oppure macOS/Linux)
+- 16 GB di RAM (il modello 4B ne usa circa 3-4 GB)
+- Circa 3 GB liberi su disco (12 GB se usi anche il 14B)
 - Connessione internet per il primo download
+- Per l'interfaccia grafica: Docker Desktop
 
 ## Opzione A: Windows nativo (consigliata)
 
 Più semplice e con meno overhead di RAM. WSL non dà accesso alla GPU Intel, quindi non porta vantaggi.
 
-1. Apri **PowerShell** e verifica gli strumenti:
+1. Apri **POWERSHELL** e verifica gli strumenti:
    ```powershell
    winget --version
    git --version
@@ -36,7 +52,7 @@ Più semplice e con meno overhead di RAM. WSL non dà accesso alla GPU Intel, qu
    ```
    `Set-ExecutionPolicy -Scope Process` vale solo per quella finestra e non cambia le impostazioni di sistema.
 
-4. Se lo script dice che `ollama` non è riconosciuto, **chiudi e riapri PowerShell** (il PATH si aggiorna solo nelle nuove finestre) e rilancia `.\setup.ps1`.
+4. Se lo script dice che `ollama` non è riconosciuto, **chiudi e riapri POWERSHELL** (il PATH si aggiorna solo nelle nuove finestre) e rilancia `.\setup.ps1`.
 
 5. Avvia il tutor:
    ```powershell
@@ -46,7 +62,7 @@ Più semplice e con meno overhead di RAM. WSL non dà accesso alla GPU Intel, qu
 
 ### Installazione manuale di Ollama (se winget non c'è)
 
-Scarica l'installer da https://ollama.com/download, installalo, riapri PowerShell e poi:
+Scarica l'installer da https://ollama.com/download, installalo, riapri POWERSHELL e poi:
 ```powershell
 ollama pull qwen3:4b
 ollama create math-tutor -f Modelfile
@@ -54,15 +70,15 @@ ollama create math-tutor -f Modelfile
 
 ## Opzione B: WSL2 (Ubuntu)
 
-Utile se lavori già in WSL. Funziona solo su CPU.
+Utile se lavori già in WSL. Funziona solo su CPU. Il primo passo (installare WSL) si fa da **POWERSHELL**, il resto dal terminale Ubuntu.
 
-1. In PowerShell (una volta sola), se WSL non è installato:
+1. In **POWERSHELL**, se WSL non è installato:
    ```powershell
    wsl --install -d Ubuntu
    ```
    Riavvia il PC se richiesto e crea utente e password di Ubuntu.
 
-2. Verifica di usare WSL2:
+2. Verifica di usare WSL2 (sempre da **POWERSHELL**):
    ```powershell
    wsl -l -v
    ```
@@ -73,7 +89,7 @@ Utile se lavori già in WSL. Funziona solo su CPU.
    [wsl2]
    memory=10GB
    ```
-   poi `wsl --shutdown` da PowerShell.
+   poi `wsl --shutdown` da **POWERSHELL**.
 
 4. Nel terminale Ubuntu installa gli strumenti e Ollama:
    ```bash
@@ -102,15 +118,95 @@ Utile se lavori già in WSL. Funziona solo su CPU.
    ollama run math-tutor
    ```
 
-## Uso
+## Opzione C: macOS
 
-- Per uscire dalla chat: `/bye`
-- Per vedere i modelli installati: `ollama list`
-- Per rimuovere il tutor: `ollama rm math-tutor`
+```bash
+brew install ollama
+brew services start ollama
+ollama pull qwen3:4b
+ollama create math-tutor -f Modelfile
+```
 
-Esempio di domanda: `Calcola la derivata di x^2 * sin(x) e spiega i passaggi.`
+Con 24 GB di RAM o più usa il 14B: `ollama pull qwen3:14b && ollama create math-tutor-14b -f Modelfile.14b`.
 
-## Varianti
+---
+
+## Interfaccia grafica (Open WebUI)
+
+Il terminale mostra le formule come LaTeX grezzo. Open WebUI le renderizza e salva la cronologia delle chat.
+
+1. Installa **Docker Desktop** (su Windows: `winget install -e --id Docker.DockerDesktop` da **POWERSHELL**, poi riavvia e avvia Docker Desktop).
+2. Dalla cartella del repo, in **POWERSHELL**:
+   ```powershell
+   docker compose up -d
+   ```
+3. Apri **http://localhost:3000**. Al primo accesso crea l'account admin: resta solo in locale.
+4. In alto a sinistra scegli `math-tutor` (o `math-tutor-14b`) e scrivi.
+
+Note:
+- La porta è legata a `127.0.0.1`: l'interfaccia si apre **solo dal tuo computer**, non dalla rete.
+- I dati (chat, account, documenti) stanno nel volume Docker `open-webui` e sopravvivono ai riavvii.
+- Per fermarla: `docker compose down`. Per aggiornarla: `docker compose pull && docker compose up -d`.
+- Il dominio è sempre `localhost`: non esiste un indirizzo pubblico. Per aprirla da fuori casa servirebbe un tunnel (Tailscale o Cloudflare Tunnel).
+
+### Se il modello risponde cose strane sui "tool" o "artefatti"
+
+Open WebUI inietta nel prompt la descrizione dei suoi strumenti interni. Un modello piccolo (4B) può confondersi, rifiutarsi di rispondere o tradurre quel testo invece di rispondere alla domanda. Cosa fare, in ordine:
+
+1. Il system prompt dei `Modelfile` gli dice già di ignorare quei tool. Ricrea il modello dopo ogni modifica (`ollama create ...`).
+2. In Open WebUI: *Workspace > Models > math-tutor > Builtin Tools*: togli tutte le spunte.
+3. *Advanced Params > Function Calling*: imposta `Default` (non `Native`).
+4. Se non basta, passa al 14B: i modelli più grandi seguono meglio le istruzioni.
+
+---
+
+## Come "allenare" il tutor
+
+Con Ollama non si riaddestra il modello da zero. Le strade realistiche, dalla più semplice alla più pesante:
+
+### 1. System prompt (il `Modelfile`)
+
+È il metodo già usato qui: la riga `SYSTEM` definisce lingua, struttura delle risposte e regole. È gratis, immediato e sufficiente per la maggior parte dei problemi di comportamento. Dopo ogni modifica:
+```bash
+ollama create math-tutor -f Modelfile
+```
+Consigli: regole brevi e concrete, una per riga; scrivi cosa NON fare (es. "non rifiutare domande di matematica").
+
+### 2. Esempi nel Modelfile (few-shot)
+
+Per far imitare al modello un formato preciso, aggiungi coppie domanda/risposta con `MESSAGE`:
+```
+MESSAGE user Calcola la derivata di x^2.
+MESSAGE assistant Idea: regola della potenza. $$\frac{d}{dx}x^2 = 2x$$ Verifica: per $x=1$ la pendenza è 2.
+```
+Bastano 2-5 esempi buoni. Ogni esempio consuma contesto, quindi non esagerare.
+
+### 3. I TUOI APPUNTI E LIBRI (RAG) — il metodo migliore per studiare
+
+Il modello non impara i documenti, li **consulta** al momento della domanda. In Open WebUI:
+1. *Workspace > Knowledge > +* e crea una raccolta (es. "Topologia").
+2. Carica PDF, appunti, dispense (meglio testo selezionabile: un PDF scannerizzato richiede OCR).
+3. In chat scrivi `#` e scegli la raccolta, oppure associala al modello da *Workspace > Models*.
+
+Le risposte si basano sui tuoi testi, con meno invenzioni sugli enunciati. Funziona su CPU, ma con più documenti la risposta è più lenta.
+
+### 4. Parametri e modello più grande
+
+- `temperature` più bassa (0.2-0.4) = risposte più stabili nei calcoli.
+- `num_ctx` più alto = più contesto, ma più RAM.
+- Cambiare modello (`qwen3:8b`, `qwen3:14b`, `phi4-mini-reasoning`) dà quasi sempre il miglioramento più grande.
+
+### 5. Fine-tuning vero e proprio (LoRA)
+
+Cambia i pesi del modello con i tuoi dati (file `.jsonl` di esempi domanda/risposta). **Non è fattibile sul PC Windows a 16 GB solo CPU.** Si può fare:
+- su Mac con Apple Silicon, con [mlx-lm](https://github.com/ml-explore/mlx-lm) (`mlx_lm.lora --model <modello> --train --data <cartella>`);
+- su una GPU NVIDIA (anche in cloud), ad esempio con [Unsloth](https://github.com/unslothai/unsloth).
+
+Poi l'adapter va caricato in Ollama con `ADAPTER` nel `Modelfile`, a patto che l'architettura sia supportata (da verificare nella documentazione di Ollama). Serve solo se i metodi 1-4 non bastano: richiede centinaia di esempi di qualità e spesso non batte un buon RAG.
+
+---
+
+## Varianti di modello
 
 Modifica la riga `FROM` del `Modelfile`, poi ricrea il modello con `ollama create math-tutor -f Modelfile`:
 
@@ -118,6 +214,7 @@ Modifica la riga `FROM` del `Modelfile`, poi ricrea il modello con `ollama creat
 |---|---|
 | `qwen3:4b` (default) | Buon compromesso su CPU |
 | `qwen3:8b` | Più capace, circa 2x più lento |
+| `qwen3:14b` | 24 GB di RAM o più, molto più affidabile |
 | `phi4-mini-reasoning` | Piccolo e forte in matematica |
 
 Con il thinking attivo le risposte sono più accurate ma lente. Per disattivarlo, dentro la chat: `/set nothink`.
@@ -132,14 +229,16 @@ Con il thinking attivo le risposte sono più accurate ma lente. Per disattivarlo
 
 | Sintomo | Soluzione |
 |---|---|
-| `ollama` non riconosciuto | Chiudi e riapri il terminale |
-| Script bloccato da PowerShell | `Set-ExecutionPolicy -Scope Process Bypass` |
+| `ollama` non riconosciuto | Chiudi e riapri **POWERSHELL** |
+| Script bloccato | `Set-ExecutionPolicy -Scope Process Bypass` in **POWERSHELL** |
+| `setup.ps1` non parte | Stai usando `cmd`: apri **POWERSHELL** |
 | `winget` non trovato | Installa Ollama a mano (vedi sopra) |
 | `pull model manifest: file does not exist` | Il tag è cambiato: controlla il nome su https://ollama.com/library |
 | `could not connect to ollama server` (WSL) | Avvia `ollama serve &` |
+| Open WebUI non vede i modelli | Controlla che Ollama sia attivo (`ollama list`) e riavvia con `docker compose restart` |
+| Risposte sui "tool"/"artefatti" | Vedi la sezione sull'interfaccia grafica sopra |
 | Risposte molto lente o PC bloccato | Usa un modello più piccolo o chiudi altre app |
 
 ## Note
 
-- Per le formule renderizzate usa [Open WebUI](https://github.com/open-webui/open-webui) o [LM Studio](https://lmstudio.ai) al posto del terminale.
-- I modelli piccoli sbagliano i calcoli lunghi: verifica i risultati con SymPy o Wolfram Alpha.
+- I modelli piccoli sbagliano i calcoli lunghi e possono sbagliare gli enunciati dei teoremi: verifica i risultati con SymPy o Wolfram Alpha e i teoremi sul libro.
